@@ -20,8 +20,10 @@ export type AvailableRoom = {
   }
   
   const API_URL = import.meta.env.VITE_API_BASE_URL ||
-    (import.meta.env.DEV
-      ? 'http://localhost:3000/api/v1'
+  (import.meta.env.DEV
+    ? 'http://localhost:3000/api/v1'
+    : import.meta.env.BASE_URL === '/'
+      ? '/api/v1'
       : '')
   
   export async function searchAvailability(
