@@ -1,76 +1,54 @@
-
 import { useState } from 'react'
+import {
+  searchAvailability,
+  type AvailabilityResponse,
+} from './api/availability'
 import './App.css'
 
-type Room = {
-  id: number
-  name: string
-  capacity: number
-  pricePerNight: number
-}
+function getToday(): string {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
 
-const mockRooms: Room[] = [
-  {
-    id: 1,
-    name: 'Pokój jednoosobowy',
-    capacity: 1,
-    pricePerNight: 220,
-  },
-  {
-    id: 2,
-    name: 'Pokój dwuosobowy',
-    capacity: 2,
-    pricePerNight: 320,
-  },
-  {
-    id: 3,
-    name: 'Apartament rodzinny',
-    capacity: 4,
-    pricePerNight: 550,
-  },
-]
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000
-
-function calculateNights(arrival: string, departure: string): number {
-  if (!arrival || !departure) return 0
-
-  const start = Date.parse(`${arrival}T00:00:00Z`)
-  const end = Date.parse(`${departure}T00:00:00Z`)
-
-  if (!Number.isFinite(start) || !Number.isFinite(end)) return 0
-
-  return Math.max(0, (end - start) / MS_PER_DAY)
+  return `${year}-${month}-${day}`
 }
 
 function App() {
   const [arrival, setArrival] = useState('')
   const [departure, setDeparture] = useState('')
   const [guests, setGuests] = useState(2)
+
+  const [results, setResults] =
+    useState<AvailabilityResponse | null>(null)
+
   const [message, setMessage] = useState('')
-  const [showResults, setShowResults] = useState(false)
+  const [loading, setLoading] = useState(false)
 
-  const nights = calculateNights(arrival, departure)
-
-  const filteredRooms = mockRooms.filter(
-    (room) => room.capacity >= guests
-  )
+  const today = getToday()
 
   function resetResults() {
+    setResults(null)
     setMessage('')
-    setShowResults(false)
   }
 
-  function searchRooms() {
-    setShowResults(false)
+  async function searchRooms() {
+    resetResults()
 
     if (!arrival || !departure) {
       setMessage('Wybierz datę przyjazdu i wyjazdu.')
       return
     }
 
-    if (nights <= 0) {
-      setMessage('Data wyjazdu musi być późniejsza niż data przyjazdu.')
+    if (arrival < today) {
+      setMessage('Data przyjazdu nie może być w przeszłości.')
+      return
+    }
+
+    if (departure <= arrival) {
+      setMessage(
+        'Data wyjazdu musi być późniejsza niż data przyjazdu.'
+      )
       return
     }
 
@@ -79,10 +57,29 @@ function App() {
       return
     }
 
-    setMessage(
-      `Wyszukiwanie zakończone. Liczba noclegów: ${nights}`
-    )
-    setShowResults(true)
+    setLoading(true)
+
+    try {
+      const data = await searchAvailability(
+        arrival,
+        departure,
+        guests
+      )
+
+      setResults(data)
+    } catch (error) {
+      if (error instanceof TypeError) {
+        setMessage('Nie udało się połączyć z serwerem.')
+      } else {
+        setMessage(
+          error instanceof Error
+            ? error.message
+            : 'Wystąpił nieoczekiwany błąd.'
+        )
+      }
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -90,12 +87,14 @@ function App() {
       <h1>Hotel C</h1>
       <h2>Znajdź pokój na swój pobyt</h2>
 
-      <div className="search-form">
+      <div className="search-form" aria-busy={loading}>
         <label>
           Data przyjazdu
           <input
             type="date"
             value={arrival}
+            min={today}
+            disabled={loading}
             onChange={(e) => {
               setArrival(e.target.value)
               resetResults()
@@ -108,7 +107,8 @@ function App() {
           <input
             type="date"
             value={departure}
-            min={arrival || undefined}
+            min={arrival || today}
+            disabled={loading}
             onChange={(e) => {
               setDeparture(e.target.value)
               resetResults()
@@ -123,6 +123,7 @@ function App() {
             min="1"
             step="1"
             value={guests}
+            disabled={loading}
             onChange={(e) => {
               setGuests(Number(e.target.value))
               resetResults()
@@ -130,55 +131,70 @@ function App() {
           />
         </label>
 
-        <button type="button" onClick={searchRooms}>
-          Szukaj pokoi
+        <button
+          type="button"
+          onClick={searchRooms}
+          disabled={loading}
+        >
+          {loading ? 'Wyszukiwanie...' : 'Szukaj pokoi'}
         </button>
       </div>
 
+      {loading && (
+        <p role="status">
+          Sprawdzanie dostępności pokoi...
+        </p>
+      )}
+
       {message && (
-        <p
-          className={showResults ? 'success-message' : 'error-message'}
-          role="status"
-        >
+        <p className="error-message" role="alert">
           {message}
         </p>
       )}
 
-      {showResults && (
+      {results && (
         <section className="results">
-          <h3>Dostępne pokoje - demonstracja</h3>
-
-          <p className="results-description">
-            Wyniki demonstracyjne. Rzeczywista dostępność
-            w wybranym terminie nie jest jeszcze sprawdzana.
-          </p>
+          <h3>Dostępne pokoje</h3>
 
           <p className="nights-info">
-            Liczba noclegów: <strong>{nights}</strong>
+            Liczba noclegów: <strong>{results.nights}</strong>
           </p>
 
           <p>
-            Liczba gości: <strong>{guests}</strong>
+            Liczba gości: <strong>{results.guests}</strong>
           </p>
 
-          {filteredRooms.length === 0 ? (
-            <p className="error-message">
+          {results.items.length === 0 ? (
+            <p role="status">
               Brak pokoi dla wybranej liczby gości.
             </p>
           ) : (
             <div className="rooms-list">
-              {filteredRooms.map((room) => (
-                <article className="room-card" key={room.id}>
+              {results.items.map((room) => (
+                <article
+                  className="room-card"
+                  key={room.code}
+                >
                   <h4>{room.name}</h4>
 
-                  <p>Maksymalnie {room.capacity} osób</p>
+                  <p>{room.description}</p>
+
+                  <p>Maksymalnie {room.maxCapacity} osób</p>
+
+                  <p>
+                    Wyposażenie: {room.amenities.join(', ')}
+                  </p>
+
+                  <p>
+                    Dostępne pokoje: {room.availableRooms}
+                  </p>
 
                   <p className="night-price">
-                    {room.pricePerNight} zł / noc
+                    {room.pricePerNight} {room.currency} / noc
                   </p>
 
                   <strong className="total-price">
-                    Łącznie: {room.pricePerNight * nights} zł
+                    Łącznie: {room.totalPrice} {room.currency}
                   </strong>
                 </article>
               ))}
