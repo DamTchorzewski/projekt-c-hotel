@@ -4,6 +4,7 @@ import {
   type AvailabilityResponse,
 } from './api/availability'
 import { getHotelToday } from './utils/hotelDate'
+import RoomCatalog from './components/RoomCatalog'
 import './App.css'
 
 function App() {
@@ -214,6 +215,7 @@ function App() {
           )}
         </section>
       )}
+      <RoomCatalog />
     </main>
   )
 }

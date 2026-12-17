@@ -31,6 +31,10 @@ vi.mock('./api/availability', () => ({
   searchAvailability: vi.fn(),
 }))
 
+vi.mock('./components/RoomCatalog', () => ({
+  default: () => null,
+}))
+
 const mockedSearch = vi.mocked(searchAvailability)
 
 function dateIn(days: number): string {

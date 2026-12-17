@@ -1,14 +1,8 @@
 import { ApiError, apiRequest } from './client'
 
-export type AvailableRoom = {
-  code: string
-  name: string
-  description: string
-  maxCapacity: number
-  amenities: string[]
-  pricePerNight: number
-  currency: string
-  imageUrl: string
+import type { RoomType } from './offers'
+
+export type AvailableRoom = RoomType & {
   totalPrice: number
   availableRooms: number
 }

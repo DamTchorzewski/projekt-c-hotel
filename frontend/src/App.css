@@ -144,3 +144,76 @@ input:focus-visible {
     font-size: 32px;
   }
 }
+
+.room-catalog {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid #dce5ef;
+}
+
+.room-catalog > h2 {
+  color: #193b61;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 18px;
+}
+
+.catalog-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.catalog-card h3 {
+  color: #193b61;
+  margin: 8px 0 0;
+}
+
+.catalog-card p {
+  margin: 0;
+}
+
+.catalog-card .total-price {
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.catalog-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #e8eef5;
+}
+
+.catalog-image-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #48576b;
+  font-size: 14px;
+}
+
+.amenities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.amenities li {
+  background: #edf3fa;
+  color: #193b61;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 13px;
+}
