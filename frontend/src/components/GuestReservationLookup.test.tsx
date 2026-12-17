@@ -98,6 +98,10 @@ function submit() {
   )
 }
 
+vi.mock('./PartnerOffers', () => ({
+  default: () => null,
+}))
+
 describe('US-06 - Podgląd rezerwacji', () => {
   it('umożliwia wejście z portalu', () => {
     render(<App />)

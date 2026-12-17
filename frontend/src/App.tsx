@@ -13,6 +13,7 @@ import type {
   ReservationConfirmation,
 } from './api/booking'
 import GuestReservationLookup from './components/GuestReservationLookup'
+import PartnerOffers from './components/PartnerOffers'
 import './App.css'
 
 function App() {
@@ -312,6 +313,7 @@ function App() {
         </section>
       )}
       <RoomCatalog />
+      <PartnerOffers />
     </main>
   )
 }

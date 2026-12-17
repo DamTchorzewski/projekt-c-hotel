@@ -145,6 +145,10 @@ function submit() {
   )
 }
 
+vi.mock('./PartnerOffers', () => ({
+  default: () => null,
+}))
+
 describe('US-05 - Rezerwacja pobytu', () => {
   it('pokazuje podsumowanie przed rezerwacją', async () => {
     await openBooking()

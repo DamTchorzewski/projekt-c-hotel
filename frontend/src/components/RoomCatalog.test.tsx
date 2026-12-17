@@ -52,6 +52,10 @@ afterEach(() => {
   cleanup()
 })
 
+vi.mock('./PartnerOffers', () => ({
+  default: () => null,
+}))
+
 describe('US-03 - Katalog pokoi', () => {
   it('wyświetla kompletną ofertę w portalu gościa', async () => {
     render(<App />)

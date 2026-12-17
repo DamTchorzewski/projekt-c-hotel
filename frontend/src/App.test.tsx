@@ -103,6 +103,10 @@ function searchRooms() {
   )
 }
 
+vi.mock('./components/PartnerOffers', () => ({
+  default: () => null,
+}))
+
 describe('US-04 - Wyszukiwarka pokoi', () => {
 
   it('odrzuca pobyt dłuższy niż 30 noclegów', () => {
