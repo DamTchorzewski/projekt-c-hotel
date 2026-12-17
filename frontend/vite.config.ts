@@ -3,7 +3,16 @@ import { defineConfig } from 'vite'
 
 export default defineConfig(({ command }) => ({
   plugins: [react()],
-  // VITE_BASE ustawia hosting pod własnym adresem, domyślnie budujemy pod GitHub Pages. (DamianTchorzewski_72206)
   base:
-    process.env.VITE_BASE ?? (command === 'build' ? '/projekt-c-hotel/' : '/'),
+    process.env.VITE_BASE ??
+    (command === 'build' ? '/projekt-c-hotel/' : '/'),
+  server: {
+    host: '0.0.0.0',
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:3000',
+        changeOrigin: true,
+      },
+    },
+  },
 }))
