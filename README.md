@@ -146,7 +146,17 @@ usypia bez ruchu, pierwsze wejście trwa wtedy do minuty.
 
 ### Jak frontend korzysta z API
 
-- Adres bazowy: `http://localhost:3000/api/v1`. CORS dopuszcza `http://localhost:5173`.
+- W trybie deweloperskim frontend wysyła żądania do `/api/v1`,
+  a proxy Vite przekazuje je do backendu na `http://127.0.0.1:3000`.
+  Dotyczy to zarówno pracy lokalnej, jak i GitHub Codespaces.
+- W Codespaces otwórz przekierowany port 5173. Porty API i bazy mogą pozostać prywatne.
+- Na docelowym hostingu same-origin frontend korzysta z `/api/v1`.
+- GitHub Pages udostępnia wyłącznie statyczny frontend. Integracja wymaga
+  ustawienia `VITE_API_BASE_URL` podczas budowania oraz dostępnego API
+  z odpowiednią konfiguracją CORS. Bez niego aplikacja wyświetla komunikat
+  o braku konfiguracji. Nie publikuj kluczy ani haseł w zmiennych `VITE_*`.
+- Wyszukiwarka stosuje strefę `Europe/Warsaw`, limit 30 noclegów
+  i timeout zapytania wynoszący 10 sekund.
 - Pola, przykłady i kody błędów są w [docs/openapi.yaml](docs/openapi.yaml). Każdy błąd ma pola `code`, `message`
   i `details`.
 - Żądania panelu recepcji wysyłaj z `credentials: 'include'`, bo sesja jest w ciasteczku.

@@ -20,6 +20,7 @@ import {
 } from '@testing-library/react'
 
 import App from './App'
+import { getHotelToday } from './utils/hotelDate'
 
 import {
   searchAvailability,
@@ -33,14 +34,9 @@ vi.mock('./api/availability', () => ({
 const mockedSearch = vi.mocked(searchAvailability)
 
 function dateIn(days: number): string {
-  const date = new Date()
-  date.setDate(date.getDate() + days)
-
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-
-  return `${year}-${month}-${day}`
+  const date = new Date(`${getHotelToday()}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
 }
 
 const arrival = dateIn(10)
@@ -104,6 +100,42 @@ function searchRooms() {
 }
 
 describe('US-04 - Wyszukiwarka pokoi', () => {
+
+  it('odrzuca pobyt dłuższy niż 30 noclegów', () => {
+    render(<App />)
+    fillSearchForm(dateIn(10), dateIn(41))
+    searchRooms()
+
+    expect(
+      screen.getByText('Maksymalny pobyt to 30 noclegów.')
+    ).toBeTruthy()
+
+    expect(mockedSearch).not.toHaveBeenCalled()
+  })
+
+  it('obsługuje natywne wysłanie formularza', async () => {
+    render(<App />)
+    fillSearchForm()
+
+    const button = screen.getByRole('button', {
+      name: 'Szukaj pokoi',
+    }) as HTMLButtonElement
+
+    expect(button.type).toBe('submit')
+
+    fireEvent.submit(
+      screen.getByRole('form', {
+        name: 'Wyszukiwanie pokoi',
+      })
+    )
+
+    expect(
+      await screen.findByText('Łącznie: 750 PLN')
+    ).toBeTruthy()
+
+    expect(mockedSearch).toHaveBeenCalledTimes(1)
+  })
+
 
   it('odrzuca brak dat', () => {
     render(<App />)
@@ -189,7 +221,7 @@ describe('US-04 - Wyszukiwarka pokoi', () => {
 
     expect(
       await screen.findByText(
-        'Brak pokoi dla wybranej liczby gości.'
+        'Brak dostępnych pokoi dla wybranego terminu i liczby gości.'
       )
     ).toBeTruthy()
   })

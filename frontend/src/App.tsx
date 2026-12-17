@@ -3,16 +3,8 @@ import {
   searchAvailability,
   type AvailabilityResponse,
 } from './api/availability'
+import { getHotelToday } from './utils/hotelDate'
 import './App.css'
-
-function getToday(): string {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-
-  return `${year}-${month}-${day}`
-}
 
 function App() {
   const [arrival, setArrival] = useState('')
@@ -25,7 +17,7 @@ function App() {
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const today = getToday()
+  const today = getHotelToday()
 
   function resetResults() {
     setResults(null)
@@ -33,6 +25,8 @@ function App() {
   }
 
   async function searchRooms() {
+    if (loading) return
+
     resetResults()
 
     if (!arrival || !departure) {
@@ -40,7 +34,7 @@ function App() {
       return
     }
 
-    if (arrival < today) {
+    if (arrival < getHotelToday()) {
       setMessage('Data przyjazdu nie może być w przeszłości.')
       return
     }
@@ -49,6 +43,16 @@ function App() {
       setMessage(
         'Data wyjazdu musi być późniejsza niż data przyjazdu.'
       )
+      return
+    }
+
+    const nights = (
+      Date.parse(`${departure}T00:00:00Z`) -
+      Date.parse(`${arrival}T00:00:00Z`)
+    ) / 86_400_000
+
+    if (nights > 30) {
+      setMessage('Maksymalny pobyt to 30 noclegów.')
       return
     }
 
@@ -87,7 +91,16 @@ function App() {
       <h1>Hotel C</h1>
       <h2>Znajdź pokój na swój pobyt</h2>
 
-      <div className="search-form" aria-busy={loading}>
+      <form
+        className="search-form"
+        aria-label="Wyszukiwanie pokoi"
+        aria-busy={loading}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          void searchRooms()
+        }}
+      >
         <label>
           Data przyjazdu
           <input
@@ -132,13 +145,12 @@ function App() {
         </label>
 
         <button
-          type="button"
-          onClick={searchRooms}
+          type="submit"
           disabled={loading}
         >
           {loading ? 'Wyszukiwanie...' : 'Szukaj pokoi'}
         </button>
-      </div>
+      </form>
 
       {loading && (
         <p role="status">
@@ -166,7 +178,7 @@ function App() {
 
           {results.items.length === 0 ? (
             <p role="status">
-              Brak pokoi dla wybranej liczby gości.
+              Brak dostępnych pokoi dla wybranego terminu i liczby gości.
             </p>
           ) : (
             <div className="rooms-list">
