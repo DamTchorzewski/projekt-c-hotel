@@ -12,6 +12,7 @@ import BookingForm, {
 import type {
   ReservationConfirmation,
 } from './api/booking'
+import GuestReservationLookup from './components/GuestReservationLookup'
 import './App.css'
 
 function App() {
@@ -30,6 +31,9 @@ function App() {
 
   const [confirmation, setConfirmation] =
     useState<ReservationConfirmation | null>(null)
+
+  const [lookupNumber, setLookupNumber] =
+    useState<string | null>(null)
 
   const today = getHotelToday()
 
@@ -101,6 +105,18 @@ function App() {
     }
   }
 
+  if (lookupNumber !== null) {
+    return (
+      <main>
+        <h1>Hotel C</h1>
+        <GuestReservationLookup
+          initialNumber={lookupNumber}
+          onBack={() => setLookupNumber(null)}
+        />
+      </main>
+    )
+  }
+
   if (confirmation) {
     return (
       <main>
@@ -112,6 +128,16 @@ function App() {
             resetResults()
           }}
         />
+        <button
+          type="button"
+          className="lookup-link secondary-button"
+          onClick={() => {
+            setLookupNumber(confirmation.number)
+            setConfirmation(null)
+          }}
+        >
+          Sprawdź rezerwację
+        </button>
       </main>
     )
   }
@@ -143,6 +169,15 @@ function App() {
   return (
     <main>
       <h1>Hotel C</h1>
+      <button
+        type="button"
+        className="lookup-link secondary-button"
+        disabled={loading}
+        onClick={() => setLookupNumber('')}
+      >
+        Sprawdź swoją rezerwację
+      </button>
+
       <h2>Znajdź pokój na swój pobyt</h2>
 
       <form

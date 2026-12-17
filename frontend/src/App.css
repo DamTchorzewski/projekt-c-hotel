@@ -293,3 +293,11 @@ button:disabled {
   font-size: 32px;
   padding: 12px 0;
 }
+
+.lookup-link {
+  margin: 12px 0 20px;
+}
+
+.reservation-lookup .booking-summary {
+  margin-top: 24px;
+}
