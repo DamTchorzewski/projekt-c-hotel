@@ -217,3 +217,79 @@ input:focus-visible {
   border-radius: 6px;
   font-size: 13px;
 }
+
+.booking-summary {
+  margin: 20px 0;
+  padding: 20px;
+  background: #f0f5fa;
+  border: 1px solid #dce5ef;
+  border-radius: 12px;
+}
+
+.booking-summary h3 {
+  color: #193b61;
+  margin-top: 0;
+}
+
+.booking-summary dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.booking-summary dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.booking-fields {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.booking-fields legend {
+  margin-bottom: 20px;
+  font-weight: 600;
+  color: #193b61;
+}
+
+.booking textarea {
+  display: block;
+  width: 100%;
+  min-height: 100px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid #d3dce7;
+  border-radius: 8px;
+  resize: vertical;
+  font: inherit;
+}
+
+.booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.secondary-button {
+  background: #e8eef5;
+  color: #193b61;
+}
+
+.secondary-button:hover {
+  background: #d3dce7;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.reservation-number {
+  display: block;
+  color: #176b43;
+  font-size: 32px;
+  padding: 12px 0;
+}

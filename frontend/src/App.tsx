@@ -2,9 +2,16 @@ import { useState } from 'react'
 import {
   searchAvailability,
   type AvailabilityResponse,
+  type AvailableRoom,
 } from './api/availability'
 import { getHotelToday } from './utils/hotelDate'
 import RoomCatalog from './components/RoomCatalog'
+import BookingForm, {
+  BookingConfirmation,
+} from './components/BookingForm'
+import type {
+  ReservationConfirmation,
+} from './api/booking'
 import './App.css'
 
 function App() {
@@ -18,6 +25,12 @@ function App() {
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
 
+  const [selectedRoom, setSelectedRoom] =
+    useState<AvailableRoom | null>(null)
+
+  const [confirmation, setConfirmation] =
+    useState<ReservationConfirmation | null>(null)
+
   const today = getHotelToday()
 
   function resetResults() {
@@ -25,7 +38,7 @@ function App() {
     setMessage('')
   }
 
-  async function searchRooms() {
+  async function searchRooms(notice?: string) {
     if (loading) return
 
     resetResults()
@@ -72,6 +85,7 @@ function App() {
       )
 
       setResults(data)
+      if (notice) setMessage(notice)
     } catch (error) {
       if (error instanceof TypeError) {
         setMessage('Nie udało się połączyć z serwerem.')
@@ -85,6 +99,45 @@ function App() {
     } finally {
       setLoading(false)
     }
+  }
+
+  if (confirmation) {
+    return (
+      <main>
+        <h1>Hotel C</h1>
+        <BookingConfirmation
+          confirmation={confirmation}
+          onNewBooking={() => {
+            setConfirmation(null)
+            resetResults()
+          }}
+        />
+      </main>
+    )
+  }
+
+  if (selectedRoom && results) {
+    return (
+      <main>
+        <h1>Hotel C</h1>
+        <BookingForm
+          room={selectedRoom}
+          stay={results}
+          onBack={() => setSelectedRoom(null)}
+          onUnavailable={() => {
+            setSelectedRoom(null)
+            void searchRooms(
+              'Wybrany pokój został zajęty. Wybierz inny pokój lub termin.',
+            )
+          }}
+          onSuccess={booking => {
+            setConfirmation(booking)
+            setSelectedRoom(null)
+            resetResults()
+          }}
+        />
+      </main>
+    )
   }
 
   return (
@@ -209,6 +262,14 @@ function App() {
                   <strong className="total-price">
                     Łącznie: {room.totalPrice} {room.currency}
                   </strong>
+
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => setSelectedRoom(room)}
+                  >
+                    Zarezerwuj pokój
+                  </button>
                 </article>
               ))}
             </div>
