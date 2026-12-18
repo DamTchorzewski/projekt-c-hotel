@@ -8,6 +8,7 @@ import {
   type ReservationSource,
 } from '../../api/receptionReservations'
 import { ApiError } from '../../api/client'
+import ReservationDetails from './ReservationDetails'
 import {
   reservationStatusLabels,
   reservationSourceLabels,
@@ -51,6 +52,10 @@ export default function ReservationsList({
   const [message, setMessage] = useState('')
 
   const [isToday, setIsToday] = useState(true)
+
+  const [selectedId, setSelectedId] =
+    useState<string | null>(null)
+
 
   useEffect(() => {
     const controller = new AbortController()
@@ -116,6 +121,17 @@ export default function ReservationsList({
     setMessage('')
     setIsToday(true)
     load({ page: 1, pageSize })
+  }
+
+  if (selectedId !== null) {
+    return (
+      <ReservationDetails
+        key={selectedId}
+        reservationId={selectedId}
+        onBack={() => setSelectedId(null)}
+        onSessionExpired={onSessionExpired}
+      />
+    )
   }
 
   return (
@@ -293,7 +309,15 @@ export default function ReservationsList({
                 <tbody>
                   {state.data.items.map(reservation => (
                     <tr key={reservation.id}>
-                      <td><strong>{reservation.number}</strong></td>
+                      <td>
+                        <button
+                          type="button"
+                          className="reservation-detail-link"
+                          onClick={() => setSelectedId(reservation.id)}
+                        >
+                          {reservation.number}
+                        </button>
+                      </td>
                       <td>{reservation.guestName}</td>
                       <td>
                         {reservation.roomNumber} ({reservation.roomTypeCode})

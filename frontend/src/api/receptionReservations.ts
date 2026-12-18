@@ -1,5 +1,6 @@
 import { apiRequest } from './client'
-import type { ReservationConfirmation } from './booking'
+import type { GuestDetails, ReservationConfirmation } from './booking'
+import type { StayService } from './portalReservation'
 
 export type ReservationStatus = ReservationConfirmation['status']
 
@@ -62,6 +63,31 @@ export function getReceptionReservations(
 
   return apiRequest<ReservationsResponse>(
     `/reservations${query ? `?${query}` : ''}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+      signal,
+    },
+  )
+}
+
+export type ReceptionReservation = ReservationConfirmation & {
+  id: string
+  source: ReservationSource
+  voucherStatus: VoucherStatus
+  voucherCode: string | null
+  notes: string | null
+  guest: GuestDetails | null
+  services: StayService[]
+}
+
+export function getReceptionReservation(
+  id: string,
+  signal?: AbortSignal,
+): Promise<ReceptionReservation> {
+  return apiRequest<ReceptionReservation>(
+    `/reservations/${encodeURIComponent(id)}`,
     {
       method: 'GET',
       credentials: 'include',

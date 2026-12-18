@@ -6,7 +6,10 @@ import {
   vi,
 } from 'vitest'
 
-import { getReceptionReservations } from './receptionReservations'
+import {
+  getReceptionReservations,
+  getReceptionReservation,
+} from './receptionReservations'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -92,5 +95,52 @@ describe('US-11 - Reservations API', () => {
     await expect(
       getReceptionReservations(),
     ).rejects.toMatchObject({ status: 401 })
+  })
+})
+
+describe('US-12 - Reservation details API', () => {
+  it('pobiera szczegóły po ID z użyciem sesji', async () => {
+    const mock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ number: 'R-000001' })),
+    )
+
+    vi.stubGlobal('fetch', mock)
+
+    await getReceptionReservation('test-id')
+
+    expect(mock).toHaveBeenCalledWith(
+      expect.stringContaining('/reservations/test-id'),
+      expect.objectContaining({
+        credentials: 'include',
+        cache: 'no-store',
+        method: 'GET',
+      }),
+    )
+  })
+
+  it('koduje identyfikator rezerwacji', async () => {
+    const mock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({})),
+    )
+
+    vi.stubGlobal('fetch', mock)
+
+    await getReceptionReservation('a/b')
+
+    expect(mock.mock.calls[0][0])
+      .toMatch(/a%2Fb$/)
+  })
+
+  it('przekazuje 404', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(null, { status: 404 }),
+      ),
+    )
+
+    await expect(
+      getReceptionReservation('missing'),
+    ).rejects.toMatchObject({ status: 404 })
   })
 })

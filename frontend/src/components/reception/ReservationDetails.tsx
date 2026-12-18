@@ -1,0 +1,285 @@
+import { useEffect, useState } from 'react'
+import {
+  getReceptionReservation,
+  type ReceptionReservation,
+} from '../../api/receptionReservations'
+import type { StayService } from '../../api/portalReservation'
+import { ApiError } from '../../api/client'
+import {
+  reservationStatusLabels,
+  reservationSourceLabels,
+  voucherStatusLabels,
+  serviceStatusLabels,
+  partnerLabels,
+  rejectionLabels,
+  formatHotelDateTime,
+} from '../../utils/reservationLabels'
+
+type Props = {
+  reservationId: string
+  onBack: () => void
+  onSessionExpired: () => void
+}
+
+type DetailsState =
+  | { kind: 'loading' }
+  | { kind: 'not-found' }
+  | { kind: 'error' }
+  | { kind: 'ready'; reservation: ReceptionReservation }
+
+function ServiceCard({
+  service,
+  currency,
+}: {
+  service: StayService
+  currency: string
+}) {
+  return (
+    <li className="stay-service-card">
+      <h5>{service.serviceName}</h5>
+
+      <p>{partnerLabels[service.partnerType]}</p>
+
+      <p>
+        Termin:{' '}
+        {service.scheduledAt
+          ? formatHotelDateTime(service.scheduledAt)
+          : 'Nie ustalono terminu'}
+      </p>
+
+      {service.durationMinutes !== null && (
+        <p>Czas trwania: {service.durationMinutes} min</p>
+      )}
+
+      <p>
+        Status: <strong>{serviceStatusLabels[service.status]}</strong>
+      </p>
+
+      <p>
+        {service.source === 'PACKAGE'
+          ? 'Usługa w pakiecie'
+          : 'Usługa dodatkowa'}
+      </p>
+
+      {service.source === 'EXTRA' && (
+        <p>
+          Cena:{' '}
+          {service.price !== null
+            ? `${service.price} ${currency}`
+            : 'Nie ustalono ceny'}
+        </p>
+      )}
+
+      {service.rejectionReason && (
+        <p className="error-message">
+          Powód odrzucenia:{' '}
+          {rejectionLabels[service.rejectionReason]}
+        </p>
+      )}
+    </li>
+  )
+}
+
+export default function ReservationDetails({
+  reservationId,
+  onBack,
+  onSessionExpired,
+}: Props) {
+  const [state, setState] = useState<DetailsState>({
+    kind: 'loading',
+  })
+
+  const [retry, setRetry] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    getReceptionReservation(
+      reservationId,
+      controller.signal,
+    )
+      .then(reservation => {
+        if (!controller.signal.aborted) {
+          setState({ kind: 'ready', reservation })
+        }
+      })
+      .catch(error => {
+        if (controller.signal.aborted) return
+
+        if (
+          error instanceof ApiError &&
+          error.status === 401
+        ) {
+          onSessionExpired()
+          return
+        }
+
+        if (
+          error instanceof ApiError &&
+          error.status === 404
+        ) {
+          setState({ kind: 'not-found' })
+          return
+        }
+
+        setState({ kind: 'error' })
+      })
+
+    return () => controller.abort()
+  }, [reservationId, retry, onSessionExpired])
+
+  function reload() {
+    setState({ kind: 'loading' })
+    setRetry(previous => previous + 1)
+  }
+
+  return (
+    <section
+      className="reservation-details"
+      aria-label="Szczegóły rezerwacji"
+    >
+      <button
+        type="button"
+        className="secondary-button"
+        onClick={onBack}
+      >
+        Wróć do listy rezerwacji
+      </button>
+
+      <h3>Szczegóły rezerwacji</h3>
+
+      {state.kind === 'loading' && (
+        <p role="status">Pobieranie szczegółów rezerwacji...</p>
+      )}
+
+      {state.kind === 'not-found' && (
+        <p role="alert" className="error-message">
+          Nie znaleziono rezerwacji.
+        </p>
+      )}
+
+      {state.kind === 'error' && (
+        <>
+          <p role="alert" className="error-message">
+            Nie udało się pobrać szczegółów rezerwacji.
+          </p>
+
+          <button type="button" onClick={reload}>
+            Spróbuj ponownie
+          </button>
+        </>
+      )}
+
+      {state.kind === 'ready' && (() => {
+        const reservation = state.reservation
+
+        const services = [...reservation.services].sort((a, b) => {
+          if (!a.scheduledAt && !b.scheduledAt) return 0
+          if (!a.scheduledAt) return 1
+          if (!b.scheduledAt) return -1
+
+          return (
+            Date.parse(a.scheduledAt) -
+            Date.parse(b.scheduledAt)
+          )
+        })
+
+        return (
+          <>
+            <div className="booking-summary">
+              <h4>Rezerwacja {reservation.number}</h4>
+
+              <dl>
+                <dt>Status</dt>
+                <dd>{reservationStatusLabels[reservation.status]}</dd>
+
+                <dt>Źródło</dt>
+                <dd>{reservationSourceLabels[reservation.source]}</dd>
+
+                <dt>Typ pokoju</dt>
+                <dd>{reservation.roomTypeName}</dd>
+
+                <dt>Numer pokoju</dt>
+                <dd>{reservation.roomNumber}</dd>
+
+                <dt>Przyjazd</dt>
+                <dd>{reservation.checkIn}</dd>
+
+                <dt>Wyjazd</dt>
+                <dd>{reservation.checkOut}</dd>
+
+                <dt>Liczba noclegów</dt>
+                <dd>{reservation.nights}</dd>
+
+                <dt>Liczba gości</dt>
+                <dd>{reservation.guestsCount}</dd>
+
+                <dt>Koszt pobytu</dt>
+                <dd>
+                  {reservation.totalPrice} {reservation.currency}
+                </dd>
+
+                <dt>Status vouchera</dt>
+                <dd>{voucherStatusLabels[reservation.voucherStatus]}</dd>
+
+                {reservation.voucherCode && (
+                  <>
+                    <dt>Kod vouchera</dt>
+                    <dd>{reservation.voucherCode}</dd>
+                  </>
+                )}
+              </dl>
+            </div>
+
+            <div className="booking-summary">
+              <h4>Dane gościa</h4>
+
+              {reservation.guest ? (
+                <dl>
+                  <dt>Imię i nazwisko</dt>
+                  <dd>
+                    {reservation.guest.firstName}{' '}
+                    {reservation.guest.lastName}
+                  </dd>
+
+                  <dt>E-mail</dt>
+                  <dd>{reservation.guest.email}</dd>
+
+                  <dt>Telefon</dt>
+                  <dd>{reservation.guest.phone}</dd>
+                </dl>
+              ) : (
+                <p>Brak danych gościa.</p>
+              )}
+
+              <h4>Uwagi</h4>
+              <p>{reservation.notes || 'Brak uwag.'}</p>
+            </div>
+
+            <div className="stay-plan">
+              <h4>Plan pobytu</h4>
+
+              {services.length === 0 ? (
+                <p>Brak usług w planie pobytu.</p>
+              ) : (
+                <ul className="stay-service-list">
+                  {services.map(service => (
+                    <ServiceCard
+                      key={service.id}
+                      service={service}
+                      currency={reservation.currency}
+                    />
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <button type="button" onClick={reload}>
+              Odśwież szczegóły
+            </button>
+          </>
+        )
+      })()}
+    </section>
+  )
+}
