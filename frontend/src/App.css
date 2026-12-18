@@ -439,3 +439,52 @@ button:disabled {
   border-top: 1px solid #dce5ef;
   padding: 12px 0;
 }
+
+.reservations-list {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #dce5ef;
+}
+
+main.reception-panel {
+  max-width: 1200px;
+}
+
+.reservation-table-wrap {
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid #dce5ef;
+  border-radius: 8px;
+}
+
+.reservation-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.reservation-table th,
+.reservation-table td {
+  padding: 12px;
+  border-bottom: 1px solid #dce5ef;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.reservation-table th {
+  color: #193b61;
+  background: #edf3fa;
+}
+
+.reservation-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.reservation-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}

@@ -8,6 +8,7 @@ import {
 } from '../../api/auth'
 import { ApiError } from '../../api/client'
 import RoomsRegistry from './RoomsRegistry'
+import ReservationsList from './ReservationsList'
 
 type SessionState =
   | { kind: 'checking' }
@@ -30,10 +31,12 @@ export default function ReceptionPanel({ onBack }: Props) {
   const [busy, setBusy] = useState(false)
   const [retry, setRetry] = useState(0)
 
-  const [showRooms, setShowRooms] = useState(false)
+  const [view, setView] = useState<
+    'home' | 'rooms' | 'reservations'
+  >('home')
 
   const handleSessionExpired = useCallback(() => {
-    setShowRooms(false)
+    setView('home')
     setPassword('')
     setState({ kind: 'anonymous' })
     setMessage('Sesja recepcji wygasła. Zaloguj się ponownie.')
@@ -148,7 +151,7 @@ export default function ReceptionPanel({ onBack }: Props) {
 
     try {
       await logoutReception()
-      setShowRooms(false)
+      setView('home')
 
       setLogin('')
       setPassword('')
@@ -268,22 +271,49 @@ export default function ReceptionPanel({ onBack }: Props) {
             <button
               type="button"
               disabled={busy}
-              onClick={() => setShowRooms(previous => !previous)}
+              aria-pressed={view === 'rooms'}
+              onClick={() => setView('rooms')}
             >
-              {showRooms ? 'Wróć do panelu' : 'Pokoje'}
+              Pokoje
             </button>
 
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void handleLogout()}
-          >
-            {busy ? 'Wylogowywanie...' : 'Wyloguj się'}
-          </button>
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={view === 'reservations'}
+              onClick={() => setView('reservations')}
+            >
+              Rezerwacje
+            </button>
+
+            {view !== 'home' && (
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={busy}
+                onClick={() => setView('home')}
+              >
+                Wróć do panelu
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleLogout()}
+            >
+              {busy ? 'Wylogowywanie...' : 'Wyloguj się'}
+            </button>
           </div>
 
-          {showRooms && !busy && (
+          {view === 'rooms' && !busy && (
             <RoomsRegistry
+              onSessionExpired={handleSessionExpired}
+            />
+          )}
+
+          {view === 'reservations' && !busy && (
+            <ReservationsList
               onSessionExpired={handleSessionExpired}
             />
           )}

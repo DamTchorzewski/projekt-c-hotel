@@ -1,0 +1,72 @@
+import { apiRequest } from './client'
+import type { ReservationConfirmation } from './booking'
+
+export type ReservationStatus = ReservationConfirmation['status']
+
+export type ReservationSource =
+  | 'PORTAL'
+  | 'RECEPTION'
+  | 'PARTNER_D'
+
+export type VoucherStatus =
+  | 'NONE'
+  | 'PENDING_VERIFICATION'
+  | 'VERIFIED'
+  | 'INVALID'
+  | 'SETTLED'
+  | 'SETTLEMENT_RETRY'
+
+export type ReservationListItem = {
+  id: string
+  number: string
+  guestName: string
+  roomNumber: string
+  roomTypeCode: string
+  checkIn: string
+  checkOut: string
+  status: ReservationStatus
+  source: ReservationSource
+  voucherStatus: VoucherStatus
+}
+
+export type ReservationFilters = {
+  q?: string
+  from?: string
+  to?: string
+  status?: ReservationStatus | ''
+  source?: ReservationSource | ''
+  page?: number
+  pageSize?: number
+}
+
+export type ReservationsResponse = {
+  items: ReservationListItem[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export function getReceptionReservations(
+  filters: ReservationFilters = {},
+  signal?: AbortSignal,
+): Promise<ReservationsResponse> {
+  const params = new URLSearchParams()
+
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== '' && value !== undefined) {
+      params.set(key, String(value))
+    }
+  }
+
+  const query = params.toString()
+
+  return apiRequest<ReservationsResponse>(
+    `/reservations${query ? `?${query}` : ''}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+      signal,
+    },
+  )
+}

@@ -44,3 +44,24 @@ export function formatHotelDateTime(value: string): string {
     timeStyle: 'short',
   }).format(new Date(value))
 }
+
+export const reservationSourceLabels: Record<
+  import('../api/receptionReservations').ReservationSource,
+  string
+> = {
+  PORTAL: 'Portal gościa',
+  RECEPTION: 'Recepcja',
+  PARTNER_D: 'Partner D',
+}
+
+export const voucherStatusLabels: Record<
+  import('../api/receptionReservations').VoucherStatus,
+  string
+> = {
+  NONE: 'Brak',
+  PENDING_VERIFICATION: 'Oczekuje na weryfikację',
+  VERIFIED: 'Zweryfikowany',
+  INVALID: 'Nieprawidłowy',
+  SETTLED: 'Rozliczony',
+  SETTLEMENT_RETRY: 'Oczekuje na rozliczenie',
+}
