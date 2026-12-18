@@ -96,3 +96,25 @@ export function getReceptionReservation(
     },
   )
 }
+
+export type CreateReceptionReservationRequest =
+  import('./booking').CreateBookingRequest & {
+    roomId?: string
+  }
+
+export function createReceptionReservation(
+  request: CreateReceptionReservationRequest,
+): Promise<ReceptionReservation> {
+  return apiRequest<ReceptionReservation>(
+    '/reservations',
+    {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(request),
+    },
+  )
+}

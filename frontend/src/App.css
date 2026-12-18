@@ -537,3 +537,21 @@ main.reception-panel {
 .stay-service-card p {
   margin: 6px 0;
 }
+
+.reception-booking {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #dce5ef;
+}
+
+.reception-booking textarea {
+  display: block;
+  width: 100%;
+  min-height: 100px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid #d3dce7;
+  border-radius: 8px;
+  resize: vertical;
+  font: inherit;
+}

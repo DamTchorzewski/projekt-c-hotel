@@ -9,6 +9,7 @@ import {
 import { ApiError } from '../../api/client'
 import RoomsRegistry from './RoomsRegistry'
 import ReservationsList from './ReservationsList'
+import ReceptionBooking from './ReceptionBooking'
 
 type SessionState =
   | { kind: 'checking' }
@@ -30,12 +31,14 @@ export default function ReceptionPanel({ onBack }: Props) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [retry, setRetry] = useState(0)
+  const [operationBusy, setOperationBusy] = useState(false)
 
   const [view, setView] = useState<
-    'home' | 'rooms' | 'reservations'
+    'home' | 'rooms' | 'reservations' | 'create'
   >('home')
 
   const handleSessionExpired = useCallback(() => {
+    setOperationBusy(false)
     setView('home')
     setPassword('')
     setState({ kind: 'anonymous' })
@@ -144,7 +147,7 @@ export default function ReceptionPanel({ onBack }: Props) {
   }
 
   async function handleLogout() {
-    if (busy) return
+    if (busy || operationBusy) return
 
     setBusy(true)
     setMessage('')
@@ -174,7 +177,7 @@ export default function ReceptionPanel({ onBack }: Props) {
       <button
         type="button"
         className="secondary-button reception-back"
-        disabled={busy}
+        disabled={busy || operationBusy}
         onClick={onBack}
       >
         Wróć do portalu gościa
@@ -215,7 +218,7 @@ export default function ReceptionPanel({ onBack }: Props) {
                 autoComplete="username"
                 maxLength={100}
                 value={login}
-                disabled={busy}
+                disabled={busy || operationBusy}
                 onChange={event => {
                   setLogin(event.target.value)
                   setMessage('')
@@ -230,7 +233,7 @@ export default function ReceptionPanel({ onBack }: Props) {
                 autoComplete="current-password"
                 maxLength={200}
                 value={password}
-                disabled={busy}
+                disabled={busy || operationBusy}
                 onChange={event => {
                   setPassword(event.target.value)
                   setMessage('')
@@ -241,7 +244,7 @@ export default function ReceptionPanel({ onBack }: Props) {
             <div className="booking-actions">
               <button
                 type="submit"
-                disabled={busy}
+                disabled={busy || operationBusy}
               >
                 {busy ? 'Logowanie...' : 'Zaloguj się'}
               </button>
@@ -249,7 +252,7 @@ export default function ReceptionPanel({ onBack }: Props) {
               <button
                 type="button"
                 className="secondary-button"
-                disabled={busy}
+                disabled={busy || operationBusy}
                 onClick={checkSession}
               >
                 Sprawdź sesję
@@ -270,7 +273,7 @@ export default function ReceptionPanel({ onBack }: Props) {
           <div className="booking-actions">
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || operationBusy}
               aria-pressed={view === 'rooms'}
               onClick={() => setView('rooms')}
             >
@@ -279,18 +282,27 @@ export default function ReceptionPanel({ onBack }: Props) {
 
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || operationBusy}
               aria-pressed={view === 'reservations'}
               onClick={() => setView('reservations')}
             >
               Rezerwacje
             </button>
 
+            <button
+              type="button"
+              disabled={busy || operationBusy}
+              aria-pressed={view === 'create'}
+              onClick={() => setView('create')}
+            >
+              Nowa rezerwacja
+            </button>
+
             {view !== 'home' && (
               <button
                 type="button"
                 className="secondary-button"
-                disabled={busy}
+                disabled={busy || operationBusy}
                 onClick={() => setView('home')}
               >
                 Wróć do panelu
@@ -299,7 +311,7 @@ export default function ReceptionPanel({ onBack }: Props) {
 
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || operationBusy}
               onClick={() => void handleLogout()}
             >
               {busy ? 'Wylogowywanie...' : 'Wyloguj się'}
@@ -315,6 +327,14 @@ export default function ReceptionPanel({ onBack }: Props) {
           {view === 'reservations' && !busy && (
             <ReservationsList
               onSessionExpired={handleSessionExpired}
+            />
+          )}
+
+          {view === 'create' && !busy && (
+            <ReceptionBooking
+              onSessionExpired={handleSessionExpired}
+              onBusyChange={setOperationBusy}
+              onViewReservations={() => setView('reservations')}
             />
           )}
         </section>
