@@ -6,6 +6,7 @@ import {
 import type { StayService } from '../../api/portalReservation'
 import { ApiError } from '../../api/client'
 import ReservationEdit from './ReservationEdit'
+import ReservationCancel from './ReservationCancel'
 import {
   reservationStatusLabels,
   reservationSourceLabels,
@@ -98,6 +99,8 @@ export default function ReservationDetails({
   const [editing, setEditing] = useState(false)
   const [operationBusy, setOperationBusy] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [cancelOpen, setCancelOpen] = useState(false)
+  const [cancelled, setCancelled] = useState(false)
 
   function handleBusy(busy: boolean) {
     setOperationBusy(busy)
@@ -142,6 +145,8 @@ export default function ReservationDetails({
   }, [reservationId, retry, onSessionExpired])
 
   function reload() {
+    setCancelOpen(false)
+    setCancelled(false)
     setEditing(false)
     setSaved(false)
     setState({ kind: 'loading' })
@@ -296,7 +301,7 @@ export default function ReservationDetails({
               </p>
             )}
 
-            {!editing && reservation.status !== 'CANCELLED' && (
+            {!editing && !cancelOpen && reservation.status !== 'CANCELLED' && (
               <button
                 type="button"
                 onClick={() => {
@@ -308,6 +313,57 @@ export default function ReservationDetails({
                   ? 'Edytuj rezerwację'
                   : 'Edytuj uwagi'}
               </button>
+            )}
+
+            {cancelled && (
+              <p role="status" className="success-message">
+                Rezerwacja została anulowana.
+              </p>
+            )}
+
+            {reservation.status === 'CANCELLED' &&
+              services.some(service => service.status === 'CANCEL_RETRY') && (
+                <p role="status" className="partner-warning">
+                  Rezerwacja anulowana. Niektóre usługi partnerów
+                  nadal oczekują na anulowanie.
+                </p>
+              )}
+
+            {!editing && !cancelOpen &&
+              reservation.status === 'CONFIRMED' && (
+                <button
+                  type="button"
+                  className="danger-button"
+                  onClick={() => {
+                    setSaved(false)
+                    setCancelOpen(true)
+                  }}
+                >
+                  Anuluj rezerwację
+                </button>
+              )}
+
+            {cancelOpen && (
+              <ReservationCancel
+                reservation={reservation}
+                onBack={() => setCancelOpen(false)}
+                onRefresh={() => {
+                  onUpdated?.()
+                  reload()
+                }}
+                onCancelled={updated => {
+                  setState({
+                    kind: 'ready',
+                    reservation: updated,
+                  })
+
+                  setCancelOpen(false)
+                  setCancelled(true)
+                  onUpdated?.()
+                }}
+                onSessionExpired={onSessionExpired}
+                onBusyChange={handleBusy}
+              />
             )}
 
             {editing && (

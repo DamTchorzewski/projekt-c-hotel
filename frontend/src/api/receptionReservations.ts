@@ -145,3 +145,16 @@ export function updateReceptionReservation(
     },
   )
 }
+
+export function cancelReceptionReservation(
+  id: string,
+): Promise<ReceptionReservation> {
+  return apiRequest<ReceptionReservation>(
+    `/reservations/${encodeURIComponent(id)}/cancel`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+    },
+  )
+}

@@ -574,3 +574,29 @@ main.reception-panel {
   border-radius: 8px;
   font: inherit;
 }
+
+.reservation-cancel {
+  margin: 20px 0;
+  padding: 20px;
+  background: #fff7f7;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+}
+
+.reservation-cancel h4 {
+  color: #991b1b;
+  margin-top: 0;
+}
+
+.danger-button {
+  background: #b42318;
+  color: #ffffff;
+}
+
+.danger-button:hover {
+  background: #991b1b;
+}
+
+.reservation-details > button {
+  margin: 6px 6px 6px 0;
+}
