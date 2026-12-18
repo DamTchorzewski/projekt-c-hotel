@@ -322,3 +322,37 @@ button:disabled {
 .partner-offers > p {
   color: #48576b;
 }
+
+.reception-link {
+  margin-left: 12px;
+}
+
+.reception-back {
+  margin-bottom: 24px;
+}
+
+.reception-login,
+.reception-dashboard {
+  padding: 24px;
+  border: 1px solid #dce5ef;
+  background: #f8fafc;
+  border-radius: 12px;
+}
+
+.reception-login h3,
+.reception-dashboard h3 {
+  color: #193b61;
+  margin-top: 0;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 600px) {
+  .reception-link {
+    margin-left: 0;
+  }
+
+  .reception-login,
+  .reception-dashboard {
+    padding: 16px;
+  }
+}

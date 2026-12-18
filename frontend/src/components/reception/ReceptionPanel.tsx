@@ -1,0 +1,284 @@
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import {
+  getReceptionSession,
+  loginReception,
+  logoutReception,
+  type ReceptionSession,
+} from '../../api/auth'
+import { ApiError } from '../../api/client'
+
+type SessionState =
+  | { kind: 'checking' }
+  | { kind: 'anonymous' }
+  | { kind: 'authenticated'; session: ReceptionSession }
+  | { kind: 'error' }
+
+type Props = {
+  onBack: () => void
+}
+
+export default function ReceptionPanel({ onBack }: Props) {
+  const [state, setState] = useState<SessionState>({
+    kind: 'checking',
+  })
+
+  const [login, setLogin] = useState('')
+  const [password, setPassword] = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [retry, setRetry] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    getReceptionSession(controller.signal)
+      .then(session => {
+        if (!controller.signal.aborted) {
+          setState({ kind: 'authenticated', session })
+        }
+      })
+      .catch(error => {
+        if (controller.signal.aborted) return
+
+        if (
+          error instanceof ApiError &&
+          error.status === 401
+        ) {
+          setState({ kind: 'anonymous' })
+        } else {
+          setState({ kind: 'error' })
+        }
+      })
+
+    return () => controller.abort()
+  }, [retry])
+
+  function checkSession() {
+    setMessage('')
+    setPassword('')
+    setState({ kind: 'checking' })
+    setRetry(previous => previous + 1)
+  }
+
+  async function handleLogin(
+    event: FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault()
+
+    if (busy) return
+
+    setMessage('')
+
+    const normalizedLogin = login.trim()
+
+    if (
+      !normalizedLogin ||
+      !password ||
+      normalizedLogin.length > 100 ||
+      password.length > 200
+    ) {
+      setMessage('Podaj poprawny login i hasło.')
+      return
+    }
+
+    setBusy(true)
+
+    let loginAccepted = false
+
+    try {
+      await loginReception({
+        login: normalizedLogin,
+        password,
+      })
+
+      loginAccepted = true
+
+      // Weryfikacja, czy przeglądarka rzeczywiście
+      // otrzymała i zachowała ciasteczko sesyjne.
+      const session = await getReceptionSession()
+
+      setState({
+        kind: 'authenticated',
+        session,
+      })
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        error.status === 401
+      ) {
+        setMessage(
+          loginAccepted
+            ? 'Nie udało się utrzymać sesji. Sprawdź ustawienia ciasteczek.'
+            : 'Nieprawidłowy login lub hasło.',
+        )
+      } else if (
+        error instanceof ApiError &&
+        error.status === 429
+      ) {
+        setMessage(
+          'Zbyt wiele prób logowania. Odczekaj minutę.',
+        )
+      } else {
+        setMessage(
+          'Nie udało się potwierdzić logowania. Sprawdź sesję lub spróbuj ponownie.',
+        )
+      }
+    } finally {
+      setPassword('')
+      setBusy(false)
+    }
+  }
+
+  async function handleLogout() {
+    if (busy) return
+
+    setBusy(true)
+    setMessage('')
+
+    try {
+      await logoutReception()
+
+      setLogin('')
+      setPassword('')
+      setState({ kind: 'anonymous' })
+      setMessage('Wylogowano pomyślnie.')
+    } catch {
+      setMessage(
+        'Nie udało się potwierdzić wylogowania. Spróbuj ponownie.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main className="reception-panel">
+      <h1>Hotel C</h1>
+      <h2>Panel recepcji</h2>
+
+      <button
+        type="button"
+        className="secondary-button reception-back"
+        disabled={busy}
+        onClick={onBack}
+      >
+        Wróć do portalu gościa
+      </button>
+
+      {state.kind === 'checking' && (
+        <p role="status">Sprawdzanie sesji...</p>
+      )}
+
+      {state.kind === 'error' && (
+        <section>
+          <p role="alert" className="error-message">
+            Nie udało się sprawdzić sesji recepcji.
+          </p>
+
+          <button
+            type="button"
+            onClick={checkSession}
+          >
+            Sprawdź sesję ponownie
+          </button>
+        </section>
+      )}
+
+      {state.kind === 'anonymous' && (
+        <section className="reception-login">
+          <h3>Logowanie do recepcji</h3>
+
+          <form
+            aria-label="Logowanie recepcji"
+            aria-busy={busy}
+            noValidate
+            onSubmit={handleLogin}
+          >
+            <label>
+              Login
+              <input
+                autoComplete="username"
+                maxLength={100}
+                value={login}
+                disabled={busy}
+                onChange={event => {
+                  setLogin(event.target.value)
+                  setMessage('')
+                }}
+              />
+            </label>
+
+            <label>
+              Hasło
+              <input
+                type="password"
+                autoComplete="current-password"
+                maxLength={200}
+                value={password}
+                disabled={busy}
+                onChange={event => {
+                  setPassword(event.target.value)
+                  setMessage('')
+                }}
+              />
+            </label>
+
+            <div className="booking-actions">
+              <button
+                type="submit"
+                disabled={busy}
+              >
+                {busy ? 'Logowanie...' : 'Zaloguj się'}
+              </button>
+
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={busy}
+                onClick={checkSession}
+              >
+                Sprawdź sesję
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      {state.kind === 'authenticated' && (
+        <section className="reception-dashboard">
+          <h3>Panel pracownika hotelu</h3>
+
+          <p className="success-message" role="status">
+            Zalogowano jako: {state.session.login}
+          </p>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleLogout()}
+          >
+            {busy ? 'Wylogowywanie...' : 'Wyloguj się'}
+          </button>
+        </section>
+      )}
+
+      {message && (
+        <p
+          role={
+            message === 'Wylogowano pomyślnie.'
+              ? 'status'
+              : 'alert'
+          }
+          className={
+            message === 'Wylogowano pomyślnie.'
+              ? 'success-message'
+              : 'error-message'
+          }
+        >
+          {message}
+        </p>
+      )}
+    </main>
+  )
+}

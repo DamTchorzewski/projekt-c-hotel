@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import {
   searchAvailability,
   type AvailabilityResponse,
@@ -14,9 +14,27 @@ import type {
 } from './api/booking'
 import GuestReservationLookup from './components/GuestReservationLookup'
 import PartnerOffers from './components/PartnerOffers'
+import ReceptionPanel from './components/reception/ReceptionPanel'
 import './App.css'
 
+function subscribeToHash(callback: () => void) {
+  window.addEventListener('hashchange', callback)
+
+  return () => {
+    window.removeEventListener('hashchange', callback)
+  }
+}
+
+function isReceptionRoute() {
+  return window.location.hash === '#recepcja'
+}
+
 function App() {
+  const receptionOpen = useSyncExternalStore(
+    subscribeToHash,
+    isReceptionRoute,
+  )
+
   const [arrival, setArrival] = useState('')
   const [departure, setDeparture] = useState('')
   const [guests, setGuests] = useState(2)
@@ -106,6 +124,16 @@ function App() {
     }
   }
 
+  if (receptionOpen) {
+    return (
+      <ReceptionPanel
+        onBack={() => {
+          window.location.hash = ''
+        }}
+      />
+    )
+  }
+
   if (lookupNumber !== null) {
     return (
       <main>
@@ -177,6 +205,17 @@ function App() {
         onClick={() => setLookupNumber('')}
       >
         Sprawdź swoją rezerwację
+      </button>
+
+      <button
+        type="button"
+        className="lookup-link secondary-button reception-link"
+        disabled={loading}
+        onClick={() => {
+          window.location.hash = 'recepcja'
+        }}
+      >
+        Panel recepcji
       </button>
 
       <h2>Znajdź pokój na swój pobyt</h2>
