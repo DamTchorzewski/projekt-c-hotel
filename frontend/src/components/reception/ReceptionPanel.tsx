@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
   getReceptionSession,
@@ -7,6 +7,7 @@ import {
   type ReceptionSession,
 } from '../../api/auth'
 import { ApiError } from '../../api/client'
+import RoomsRegistry from './RoomsRegistry'
 
 type SessionState =
   | { kind: 'checking' }
@@ -28,6 +29,15 @@ export default function ReceptionPanel({ onBack }: Props) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [retry, setRetry] = useState(0)
+
+  const [showRooms, setShowRooms] = useState(false)
+
+  const handleSessionExpired = useCallback(() => {
+    setShowRooms(false)
+    setPassword('')
+    setState({ kind: 'anonymous' })
+    setMessage('Sesja recepcji wygasła. Zaloguj się ponownie.')
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -138,6 +148,7 @@ export default function ReceptionPanel({ onBack }: Props) {
 
     try {
       await logoutReception()
+      setShowRooms(false)
 
       setLogin('')
       setPassword('')
@@ -253,6 +264,15 @@ export default function ReceptionPanel({ onBack }: Props) {
             Zalogowano jako: {state.session.login}
           </p>
 
+          <div className="booking-actions">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setShowRooms(previous => !previous)}
+            >
+              {showRooms ? 'Wróć do panelu' : 'Pokoje'}
+            </button>
+
           <button
             type="button"
             disabled={busy}
@@ -260,6 +280,13 @@ export default function ReceptionPanel({ onBack }: Props) {
           >
             {busy ? 'Wylogowywanie...' : 'Wyloguj się'}
           </button>
+          </div>
+
+          {showRooms && !busy && (
+            <RoomsRegistry
+              onSessionExpired={handleSessionExpired}
+            />
+          )}
         </section>
       )}
 
