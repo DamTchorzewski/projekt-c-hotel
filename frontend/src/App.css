@@ -555,3 +555,22 @@ main.reception-panel {
   resize: vertical;
   font: inherit;
 }
+
+.reservation-edit {
+  margin: 24px 0;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #dce5ef;
+  border-radius: 12px;
+}
+
+.reservation-edit textarea {
+  display: block;
+  width: 100%;
+  min-height: 100px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid #d3dce7;
+  border-radius: 8px;
+  font: inherit;
+}

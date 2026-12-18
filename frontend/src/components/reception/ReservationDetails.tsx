@@ -5,6 +5,7 @@ import {
 } from '../../api/receptionReservations'
 import type { StayService } from '../../api/portalReservation'
 import { ApiError } from '../../api/client'
+import ReservationEdit from './ReservationEdit'
 import {
   reservationStatusLabels,
   reservationSourceLabels,
@@ -18,6 +19,8 @@ import {
 type Props = {
   reservationId: string
   onBack: () => void
+  onUpdated?: () => void
+  onBusyChange?: (busy: boolean) => void
   onSessionExpired: () => void
 }
 
@@ -83,6 +86,8 @@ function ServiceCard({
 export default function ReservationDetails({
   reservationId,
   onBack,
+  onUpdated,
+  onBusyChange,
   onSessionExpired,
 }: Props) {
   const [state, setState] = useState<DetailsState>({
@@ -90,6 +95,14 @@ export default function ReservationDetails({
   })
 
   const [retry, setRetry] = useState(0)
+  const [editing, setEditing] = useState(false)
+  const [operationBusy, setOperationBusy] = useState(false)
+  const [saved, setSaved] = useState(false)
+
+  function handleBusy(busy: boolean) {
+    setOperationBusy(busy)
+    onBusyChange?.(busy)
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -129,6 +142,8 @@ export default function ReservationDetails({
   }, [reservationId, retry, onSessionExpired])
 
   function reload() {
+    setEditing(false)
+    setSaved(false)
     setState({ kind: 'loading' })
     setRetry(previous => previous + 1)
   }
@@ -141,6 +156,7 @@ export default function ReservationDetails({
       <button
         type="button"
         className="secondary-button"
+        disabled={operationBusy}
         onClick={onBack}
       >
         Wróć do listy rezerwacji
@@ -274,7 +290,50 @@ export default function ReservationDetails({
               )}
             </div>
 
-            <button type="button" onClick={reload}>
+            {saved && (
+              <p role="status" className="success-message">
+                Zmiany zapisane.
+              </p>
+            )}
+
+            {!editing && reservation.status !== 'CANCELLED' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSaved(false)
+                  setEditing(true)
+                }}
+              >
+                {reservation.status === 'CONFIRMED'
+                  ? 'Edytuj rezerwację'
+                  : 'Edytuj uwagi'}
+              </button>
+            )}
+
+            {editing && (
+              <ReservationEdit
+                reservation={reservation}
+                onCancel={() => setEditing(false)}
+                onRefresh={() => {
+                  onUpdated?.()
+                  reload()
+                }}
+                onSaved={updated => {
+                  setState({
+                    kind: 'ready',
+                    reservation: updated,
+                  })
+
+                  setEditing(false)
+                  setSaved(true)
+                  onUpdated?.()
+                }}
+                onBusyChange={handleBusy}
+                onSessionExpired={onSessionExpired}
+              />
+            )}
+
+            <button type="button" disabled={operationBusy} onClick={reload}>
               Odśwież szczegóły
             </button>
           </>

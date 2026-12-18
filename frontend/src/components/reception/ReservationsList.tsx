@@ -17,6 +17,7 @@ import {
 
 type Props = {
   onSessionExpired: () => void
+  onBusyChange?: (busy: boolean) => void
 }
 
 type ListState =
@@ -36,6 +37,7 @@ const pageSize = 20
 
 export default function ReservationsList({
   onSessionExpired,
+  onBusyChange,
 }: Props) {
   const [draft, setDraft] = useState(initialFilters)
 
@@ -55,6 +57,8 @@ export default function ReservationsList({
 
   const [selectedId, setSelectedId] =
     useState<string | null>(null)
+
+  const [detailsChanged, setDetailsChanged] = useState(false)
 
 
   useEffect(() => {
@@ -128,7 +132,16 @@ export default function ReservationsList({
       <ReservationDetails
         key={selectedId}
         reservationId={selectedId}
-        onBack={() => setSelectedId(null)}
+        onBack={() => {
+          setSelectedId(null)
+
+          if (detailsChanged) {
+            setDetailsChanged(false)
+            load(filters)
+          }
+        }}
+        onUpdated={() => setDetailsChanged(true)}
+        onBusyChange={onBusyChange}
         onSessionExpired={onSessionExpired}
       />
     )

@@ -327,6 +327,7 @@ export default function ReceptionPanel({ onBack }: Props) {
           {view === 'reservations' && !busy && (
             <ReservationsList
               onSessionExpired={handleSessionExpired}
+              onBusyChange={setOperationBusy}
             />
           )}
 

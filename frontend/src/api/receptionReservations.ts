@@ -118,3 +118,30 @@ export function createReceptionReservation(
     },
   )
 }
+
+export type UpdateReceptionReservationRequest = {
+  checkIn?: string
+  checkOut?: string
+  guestsCount?: number
+  roomTypeCode?: string
+  roomId?: string
+  notes?: string
+}
+
+export function updateReceptionReservation(
+  id: string,
+  request: UpdateReceptionReservationRequest,
+): Promise<ReceptionReservation> {
+  return apiRequest<ReceptionReservation>(
+    `/reservations/${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(request),
+    },
+  )
+}

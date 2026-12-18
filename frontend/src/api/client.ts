@@ -5,15 +5,27 @@ const API_URL = import.meta.env.VITE_API_BASE_URL ||
 
 export const REQUEST_TIMEOUT_MS = 10_000
 
+export type ApiErrorDetail = {
+  field: string
+  message: string
+}
+
 export class ApiError extends Error {
   readonly status: number
   readonly code?: string
 
-  constructor(status: number, code?: string) {
+  readonly details: ApiErrorDetail[]
+
+  constructor(
+    status: number,
+    code?: string,
+    details: ApiErrorDetail[] = [],
+  ) {
     super(`HTTP ${status}`)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.details = details
   }
 }
 
@@ -58,6 +70,7 @@ export async function apiRequest<T>(
 
     if (!response.ok) {
       let code: string | undefined
+      let details: ApiErrorDetail[] = []
 
       try {
         const body: unknown = await response.json()
@@ -70,13 +83,28 @@ export async function apiRequest<T>(
         ) {
           code = body.code
         }
+
+        if (
+          typeof body === 'object' &&
+          body !== null &&
+          'details' in body &&
+          Array.isArray(body.details)
+        ) {
+          details = body.details.filter(
+            (entry): entry is ApiErrorDetail =>
+              typeof entry === 'object' &&
+              entry !== null &&
+              typeof entry.field === 'string' &&
+              typeof entry.message === 'string',
+          )
+        }
       } catch {
         if (controller.signal.aborted) {
           throw controller.signal.reason
         }
       }
 
-      throw new ApiError(response.status, code)
+      throw new ApiError(response.status, code, details)
     }
 
     if (response.status === 204) {
